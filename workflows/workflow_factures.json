@@ -1,0 +1,115 @@
+{
+  "name": "Traitement factures",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "facture",
+        "responseMode": "responseNode",
+        "options": { "binaryPropertyName": "fichier" }
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "facture-webhook-0001"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8010/traiter",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "fichier",
+              "inputDataFieldName": "fichier0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.statut }}",
+              "rightValue": "valide",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "IF valide",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "message", "value": "Facture enregistrée automatiquement", "type": "string" },
+            { "id": "a2", "name": "statut", "value": "={{ $json.statut }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Set valide",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [720, -100]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "b1", "name": "message", "value": "Validation humaine requise", "type": "string" },
+            { "id": "b2", "name": "statut", "value": "={{ $json.statut }}", "type": "string" },
+            { "id": "b3", "name": "anomalies", "value": "={{ JSON.stringify($json.anomalies) }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Set a verifier",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [720, 100]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 0]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "HTTP Request", "type": "main", "index": 0 }]] },
+    "HTTP Request": { "main": [[{ "node": "IF valide", "type": "main", "index": 0 }]] },
+    "IF valide": {
+      "main": [
+        [{ "node": "Set valide", "type": "main", "index": 0 }],
+        [{ "node": "Set a verifier", "type": "main", "index": 0 }]
+      ]
+    },
+    "Set valide": { "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]] },
+    "Set a verifier": { "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
